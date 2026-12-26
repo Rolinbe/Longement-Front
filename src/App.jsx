@@ -1,6 +1,21 @@
 
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import useApi from './hooks/useApi.js'
+import AppContext from './context/AppContext.jsx'
+import ResponsablesPage from './pages/ResponsablesPage.jsx'
+import MembresPage from './pages/MembresPage.jsx'
+import AccueilPage from './pages/AccueilPage.jsx'
+import LogementsPage from './pages/LogementsPage.jsx'
+import ChambresPage from './pages/ChambresPage.jsx'
+import AttributionsPage from './pages/AttributionsPage.jsx'
+import RapportsPage from './pages/RapportsPage.jsx'
+import CampagnesPage from './pages/CampagnesPage.jsx'
+import AuthentificationPage from './pages/AuthentificationPage.jsx'
+import NavigationIcon from './components/layout/NavigationIcon.jsx'
+import PageHero from './components/layout/PageHero.jsx'
+import StatCard from './components/dashboard/StatCard.jsx'
+import { navigation, nomResponsable, promotionAnnees, promotions, promotionBadgeClass, emptyForm, emptyLogement, emptyChambre, emptyCampagne, emptyAttribution } from './constants/appConstants.js'
 import sunIcon from './assets/icon/sun.png'
 import moonIcon from './assets/icon/moon.png'
 import accueilIcon from './assets/icon/vuGeneral.png'
@@ -19,97 +34,7 @@ import homeAssistantIcon from './assets/icon/home.png'
 import ideeAssistantIcon from './assets/icon/idee.png'
 import rapportAssistantIcon from './assets/icon/rapport-f.png'
 import securityIcon from './assets/icon/security1.png'
-import vanilleImage from './image/vanille2.png'
-const navigation = [
-  { label: 'Accueil', icon: 'home' },
-  { label: 'Membres', icon: 'users' },
-  { label: 'Logements', icon: 'building' },
-  { label: 'Chambres', icon: 'bed' },
-  { label: 'Attributions', icon: 'partitution' },
-  { label: 'Campagnes', icon: 'calendar' },
-  { label: 'Rapports', icon: 'chart' },
-  { label: 'Responsables', icon: 'users' },
-]
-
-function NavigationIcon({ name }) {
-  const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' }
-  const paths = {
-    home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
-    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
-    building: <><rect x="4" y="3" width="16" height="18" rx="1" /><path d="M9 21v-4h6v4M8 7h2m4 0h2M8 11h2m4 0h2" /></>,
-    bed: <><path d="M3 18V6m0 9h18v6M3 18v3m18-3v3M3 11h18a2 2 0 0 1 2 2v2H3z" /><path d="M7 11V8a2 2 0 0 1 2-2h3v5" /></>,
-    transfer: <><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4m14 4H3" /></>,
-    calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>,
-    chart: <><path d="M4 20V10m5 10V4m5 16v-7m5 7V7" /><path d="M2 20h20" /></>,
-  }
-  return <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...common}>{paths[name]}</svg>
-}
-
-
-function StatCard({ label, value, icon, hint, badge, badgeTone }) {
-  const icons = {
-    users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
-    'user-check': <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="m16 11 2 2 4-4" /></>,
-    home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
-    door: <><path d="M4 21h16M6 21V4.8a1 1 0 0 1 .8-1l10-2A1 1 0 0 1 18 2.8V21" /><path d="M14 12h.01" /></>,
-  }
-  return (
-    <article className="dashboard-stat-card" aria-label={`${label} : ${value}`}>
-      <div className="dashboard-stat-card-top">
-        <span className="dashboard-stat-card-label">{label}</span>
-        <span className="dashboard-stat-card-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{icons[icon]}</svg>
-        </span>
-      </div>
-      <p className="dashboard-stat-card-value">{value}</p>
-      <div className="dashboard-stat-card-bottom">
-        {badge !== null && badge !== undefined && <span className={`dashboard-stat-badge dashboard-stat-badge--${badgeTone || 'neutral'}`}>{badge}</span>}
-        <span className="dashboard-stat-card-hint">{hint}</span>
-      </div>
-    </article>
-  )
-}
-
-const nomResponsable = 'Responsable' // À remplacer lorsque le nom du responsable sera défini.
-const promotionAnnees = {
-  Hirondelle: '2024-2025', Wolf: '2023-2024', Cygne: '2022-2023',
-  Narval: '2021-2022', Nepénthèse: '2018-2020', Doré: '2017-2018',
-  Vanille: '2015-2017', Cristal: '2014-2015', Miray: '2013-2014',
-}
-const promotions = Object.keys(promotionAnnees)
-const promotionBadgeClass = (promotion) => ({
-  Novice: 'promotion-novice',
-  Hirondelle: 'promotion-hirondelle',
-  Nepénthèse: 'promotion-nepenthes',
-  Cygne: 'promotion-cygne',
-  Narval: 'promotion-narvale',
-  Wolf: 'promotion-wolf',
-  Doré: 'promotion-dore',
-  Vanille: 'promotion-vanille',
-  Miray: 'promotion-miray',
-  Cristal: 'promotion-cristal',
-}[promotion] || 'promotion-default')
-const emptyForm = { nom: '', prenom: '', numeroTelephone: '', numeroCin: '', numeroEtudiant: '', filiere: '', promotion: '', promotionAutre: '', anneePromotion: '' }
-const emptyLogement = { code: '', adresse: 'Préfat', description: '' }
-const emptyChambre = { numero: '', typeChambre: 'BATIMENT_DEMI', description: '', logementId: '', statut: 'DISPONIBLE' }
-const emptyCampagne = { libelle: '', dateDebut: '', dateFin: '', description: '', conditions: [] }
-const emptyAttribution = { campagneId: '', membreId: '', chambreId: '', conditionsVerifiees: false, motif: '' }
-
-function PageHero({ breadcrumb, title, subtitle, action }) {
-  return (
-    <section className="page-hero mb-7 flex min-h-[180px] flex-col justify-center rounded-[24px] p-8 text-white shadow-[0_10px_30px_rgba(22,41,74,0.16)] md:p-10">
-      <div className="flex w-full flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-        <div className="min-w-0">
-          <p className="text-xs font-bold tracking-wide text-white/80">{breadcrumb}</p>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">{title}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-white/85">{subtitle}</p>
-        </div>
-        {action && <div className="page-hero-action w-full shrink-0 sm:w-auto">{action}</div>}
-      </div>
-    </section>
-  )
-}
-
+import vanilleImage from './assets/images/vanille2.png'
 function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('aesna_theme') || 'light')
   const [active, setActive] = useState(() => {
@@ -251,36 +176,7 @@ function App() {
     return () => { cancelled = true }
   }, [auth])
 
-  const api = useCallback(async (url, options = {}) => {
-    const method = (options.method || 'GET').toUpperCase()
-    const headers = {
-      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(auth === 'google' ? {} : { Authorization: `Basic ${auth}` }),
-      ...options.headers,
-    }
-    if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
-      const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'include', cache: 'no-store' })
-      if (!csrfResponse.ok) throw new Error('Impossible de vérifier la sécurité de la session. Actualisez la page puis réessayez.')
-      const csrfData = await csrfResponse.json()
-      headers['X-XSRF-TOKEN'] = csrfData.token
-    }
-    const response = await fetch(url, {
-      ...options,
-      method,
-      headers,
-      credentials: 'include',
-    })
-    if (!response.ok) {
-      let message = 'Une erreur est survenue.'
-      try {
-        const data = await response.json()
-        message = data.detail || data.message || message
-      } catch { /* réponse sans JSON */ }
-      throw new Error(message)
-    }
-    if (response.status === 204) return null
-    return response.json()
-  }, [auth])
+  const api = useApi(auth)
 
   const envoyerQuestionAgent = async (event) => {
     event.preventDefault()
@@ -785,69 +681,19 @@ function App() {
     return formatted.charAt(0).toUpperCase() + formatted.slice(1)
   }, [currentDate])
 
+  const appContext = { useCallback, useEffect, useMemo, useRef, useState, useApi, NavigationIcon, PageHero, StatCard, navigation, nomResponsable, promotionAnnees, promotions, promotionBadgeClass, emptyForm, emptyLogement, emptyChambre, emptyCampagne, emptyAttribution, sunIcon, moonIcon, accueilIcon, logoutIcon, modifierIcon, annulerIcon, reactiverIcon, terminerIcon, actualiserIcon, desactiverIcon, documentIcon, archivesIcon, partitutionIcon, botIcon, homeAssistantIcon, ideeAssistantIcon, rapportAssistantIcon, securityIcon, vanilleImage, theme, setTheme, active, setActive, currentDate, setCurrentDate, mobileMoreOpen, setMobileMoreOpen, auth, setAuth, googleProfile, setGoogleProfile, invitationToken, invitationUrl, setInvitationUrl, invitationExpiry, setInvitationExpiry, invitationLoading, setInvitationLoading, invitationError, setInvitationError, responsables, setResponsables, responsablesLoading, setResponsablesLoading, responsablesError, setResponsablesError, loginError, setLoginError, members, setMembers, loading, setLoading, showForm, setShowForm, editingId, setEditingId, form, setForm, formError, setFormError, notice, setNotice, documentMember, setDocumentMember, signatureFile, setSignatureFile, documentLoading, setDocumentLoading, signatureCanvasRef, signatureDessinee, setSignatureDessinee, logements, setLogements, chambres, setChambres, logementForm, setLogementForm, chambreForm, setChambreForm, chambreLogementType, setChambreLogementType, chambreCodes, setChambreCodes, codesLoading, setCodesLoading, codesError, setCodesError, codeSearch, setCodeSearch, codeMenuOpen, setCodeMenuOpen, editingLogementId, setEditingLogementId, editingChambreId, setEditingChambreId, showLogementForm, setShowLogementForm, showChambreForm, setShowChambreForm, moduleError, setModuleError, showDisponibilites, setShowDisponibilites, assistantClosing, setAssistantClosing, assistantView, setAssistantView, assistantPulse, setAssistantPulse, assistantAlert, setAssistantAlert, assistantReport, setAssistantReport, assistantReportLoading, setAssistantReportLoading, assistantReportError, setAssistantReportError, assistantDiagnostic, setAssistantDiagnostic, assistantDiagnosticLoading, setAssistantDiagnosticLoading, assistantDiagnosticError, setAssistantDiagnosticError, assistantQuestion, setAssistantQuestion, assistantMessages, setAssistantMessages, assistantChatLoading, setAssistantChatLoading, assistantPropositions, setAssistantPropositions, assistantPropositionsLoading, setAssistantPropositionsLoading, assistantPropositionsError, setAssistantPropositionsError, assistantDecisionLoading, setAssistantDecisionLoading, campagnes, setCampagnes, campagneForm, setCampagneForm, editingCampagneId, setEditingCampagneId, showCampagneForm, setShowCampagneForm, attributions, setAttributions, attributionForm, setAttributionForm, showAttributionForm, setShowAttributionForm, editingAttributionId, setEditingAttributionId, api, envoyerQuestionAgent, chargerDiagnostic, ouvrirDiagnostic, chargerPropositions, ouvrirPropositions, traiterProposition, loadMembers, chargerResponsables, creerInvitation, loadLogements, loadChambres, loadCampagnes, loadAttributions, refreshDashboard, saveAttribution, annulerAttribution, terminerAttribution, reactiverAttribution, saveCampagne, changerStatutCampagne, saveLogement, loadCodesLogement, choisirTypeLogement, choisirCodeLogement, saveChambre, toggleLogement, handleSave, archiveMember, desarchiverMember, sendSignatureFile, uploadSignature, clearSignatureCanvas, signaturePointerDown, signaturePointerMove, saveDrawnSignature, activeMembers, membresParPromotion, rapportOccupation, chambresDisponibles, totalPlacesDisponibles, nomTypeChambre, statistiquesLogements, statistiquesPromotions, descriptionAction, todayLabel }
+
   if (!auth) {
     return (
-      <div className="login-page flex min-h-screen items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
-        <div className="login-layout grid w-full max-w-5xl overflow-hidden rounded-[30px]">
-          <section className="login-brand-panel relative flex min-h-[280px] flex-col justify-between overflow-hidden p-7 text-white sm:p-10 lg:min-h-[620px]">
-            <div className="login-brand-orb login-brand-orb-one" />
-            <div className="login-brand-orb login-brand-orb-two" />
-            <div className="relative z-10 flex items-center gap-3">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full bg-white p-0.5 shadow-lg ring-1 ring-white/30">
-                <img src="/image_aesna.jpg" alt="Logo AESNA Fianarantsoa" className="h-full w-full rounded-full object-cover" />
-              </div>
-              <div>
-                <p className="text-base font-bold tracking-wide sm:text-lg">AESNA FIANARANTSOA</p>
-                <p className="mt-0.5 text-xs text-white/65">Espace d'administration</p>
-              </div>
-            </div>
-            <div className="relative z-10 mt-10 max-w-md">
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-blue-200">Gestion des logements</p>
-              <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">Bienvenue dans votre espace de gestion.</h1>
-              <p className="mt-5 max-w-sm text-sm leading-7 text-blue-100/80">Une plateforme centralisée pour suivre les membres, les logements, les chambres et les attributions de l'association.</p>
-            </div>
-            <p className="login-brand-footer relative z-10 mt-6 w-full text-center">AESNA FIANARANTSOA · Administration</p>
-          </section>
-
-          <section className="login-form-panel flex items-center justify-center p-7 sm:p-10 lg:p-14">
-            <div className="w-full max-w-sm">
-              <div className="mb-8">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--primary)]">Connexion sécurisée</p>
-                <h2 className="mt-3 text-2xl font-bold tracking-tight text-[var(--navy)] sm:text-3xl">Se connecter</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500">Accédez à votre espace de gestion avec votre compte Google autorisé.</p>
-                {invitationToken && <p className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-800">Vous avez reçu une invitation AESNA. Connectez-vous avec le compte Google correspondant à votre invitation.</p>}
-              </div>
-              {loginError && <p role="alert" className="mb-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{loginError}</p>}
-              <button type="button" onClick={async () => {
-                setLoginError('')
-                if (invitationToken) {
-                  try {
-                    const prepared = await fetch('/api/auth/preparer?token=' + encodeURIComponent(invitationToken), { credentials: 'include' })
-                    if (!prepared.ok) throw new Error('Ce lien d’invitation est invalide, expiré ou déjà utilisé.')
-                  } catch (error) { setLoginError(error.message); return }
-                }
-                window.location.href = '/oauth2/authorization/google'
-              }} className="login-google-button flex w-full items-center justify-center gap-3 rounded-xl border px-4 py-3.5 text-sm font-semibold transition hover:bg-slate-50" aria-label="Se connecter avec Google">
-                <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5 shrink-0">
-                  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
-                  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.28 5.65c4.25-3.92 7.52-9.72 7.52-17.3Z" />
-                  <path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.28-3.12.79-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.98-6.19Z" />
-                  <path fill="#34A853" d="M24 48c6.47 0 11.9-2.13 15.86-5.8l-7.28-5.65c-2.02 1.36-4.6 2.17-8.58 2.17-6.26 0-11.57-4.22-13.46-9.99l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
-                </svg>
-                Se connecter avec Google
-              </button>
-              <p className="mt-5 text-center text-xs leading-5 text-slate-400">Google vérifie votre identité. Aucun mot de passe Gmail ne sera demandé directement dans cette application.</p>
-              <div className="mt-7 flex items-center justify-center gap-2 text-center text-xs text-slate-400">
-                <img src={securityIcon} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" /> Accès réservé aux responsables autorisés.
-              </div>
-            </div>
-          </section>
-        </div>
-      </div>
+      <AppContext.Provider value={appContext}>
+        <AuthentificationPage />
+      </AppContext.Provider>
     )
   }
 
+
   return (
+    <AppContext.Provider value={appContext}>
     <div className={`min-h-screen bg-[var(--bg-page)] text-slate-800 ${theme === 'dark' ? 'theme-dark' : ''}`} data-theme={theme}>
       <div className="group fixed bottom-6 right-6 z-40 flex items-center gap-2">
         {assistantAlert && <span role="status" className="absolute bottom-14 right-0 whitespace-nowrap rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 shadow-lg shadow-emerald-900/10">Des chambres sont disponibles</span>}
@@ -942,372 +788,16 @@ function App() {
       <main className="lg:pl-64">
         <div className="mx-auto max-w-7xl px-5 py-8 md:px-9">
           {notice && <div className="mb-5 flex items-center justify-between rounded-xl border border-slate-200 bg-[var(--bg-subtle)] px-4 py-3 text-sm text-slate-700"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Fermer" className="text-slate-500 hover:text-slate-800">×</button></div>}
-          {active === 'Responsables' ? (
-            <>
-              <PageHero breadcrumb="Administration / Responsables" title="Gestion des responsables" subtitle="Invitez de nouveaux responsables à accéder à l’application AESNA." />
-              <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div><h3 className="font-bold text-slate-900">Inviter un responsable</h3><p className="mt-1 max-w-2xl text-sm text-slate-500">Générez un lien sécurisé sans saisir d’adresse e-mail. Le lien est valable 24 heures et ne peut être utilisé qu’une seule fois.</p></div>
-                  <button type="button" disabled={invitationLoading} onClick={creerInvitation} className="rounded-xl bg-[var(--navy)] px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">{invitationLoading ? 'Génération…' : '+ Générer un lien'}</button>
-                </div>
-                {invitationError && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{invitationError}</p>}
-                {invitationUrl && <div className="invitation-result mt-5 rounded-xl border border-blue-100 bg-transparent p-4">
-                  <p style={theme === 'dark' ? { color: '#FFFFFF' } : undefined} className="text-sm font-semibold text-blue-900">Lien d’invitation créé</p>
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row"><input readOnly value={invitationUrl} className="min-w-0 flex-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm text-slate-700" /><button type="button" onClick={() => navigator.clipboard.writeText(invitationUrl).then(() => setNotice('Lien d’invitation copié.')).catch(() => setInvitationError('Impossible de copier le lien.'))} className="rounded-lg border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-800">Copier le lien</button></div>
-                  <p style={theme === 'dark' ? { color: '#FFFFFF' } : undefined} className="mt-2 text-xs text-blue-800">Expiration : {new Date(invitationExpiry).toLocaleString('fr-FR')}</p>
-                  <p style={theme === 'dark' ? { color: '#FFFFFF' } : undefined} className="mt-1 text-xs text-blue-800">Transmettez ce lien uniquement au responsable concerné. Il sera inutilisable après sa première inscription.</p>
-                </div>}
-              </section>
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                  <div><h3 className="font-bold text-slate-900">Responsables autorisés</h3><p className="mt-1 text-xs text-slate-500">{responsables.length} compte(s) ayant accès à l’application.</p></div>
-                  <button type="button" onClick={chargerResponsables} disabled={responsablesLoading} className="action-icon-button disabled:opacity-50" title="Actualiser" aria-label="Actualiser">{responsablesLoading ? 'Chargement…' : <img src={actualiserIcon} alt="" className="action-icon" />}</button>
-                </div>
-                {responsablesError && <p role="alert" className="m-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{responsablesError}</p>}
-                {responsablesLoading ? <p className="p-8 text-center text-sm text-slate-500">Chargement des responsables…</p> : responsables.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">Aucun responsable enregistré pour le moment.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Nom</th><th className="px-5 py-3">Adresse e-mail</th><th className="px-5 py-3">Date d’ajout</th><th className="px-5 py-3">Statut</th></tr></thead><tbody className="divide-y divide-slate-100">{responsables.map((r) => <tr key={r.id}><td className="px-5 py-4 font-semibold text-slate-800">{r.nom || 'Nom non renseigné'}</td><td className="px-5 py-4 text-slate-600">{r.email}</td><td className="px-5 py-4 text-slate-500">{r.dateAjout ? new Date(r.dateAjout).toLocaleDateString('fr-FR') : '—'}</td><td className="px-5 py-4"><span className={`status-badge ${r.actif ? 'status-success' : 'status-muted'}`}>{r.actif ? 'Actif' : 'Désactivé'}</span></td></tr>)}</tbody></table></div>}
-              </section>
-            </>
-          ) : active === 'Membres' ? (
-            <>
-              <PageHero breadcrumb="Administration / Membres" title="Gestion des membres" subtitle="Gérez les membres de l'association et leur statut." action={<button onClick={() => { setShowForm(!showForm); setEditingId(null); setForm(emptyForm); setFormError(''); }} className="page-hero-button">{showForm ? 'Fermer le formulaire' : '+ Ajouter un membre'}</button>} />
-              {showForm && <form onSubmit={handleSave} className="mb-6 rounded-2xl border border-slate-200 bg-white p-6">
-                <h3 className="font-bold text-slate-900">{editingId ? 'Modifier le membre' : 'Nouvelle inscription'}</h3>
-                <p className="mt-1 text-xs text-slate-500">Renseignez les informations personnelles et le numéro d’étudiant.</p>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-medium text-slate-700">Nom<input required maxLength="80" value={form.nom} onChange={(e) => setForm({ ...form, nom: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]" /></label>
-                  <label className="text-sm font-medium text-slate-700">Prénom<input required maxLength="100" value={form.prenom} onChange={(e) => setForm({ ...form, prenom: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]" /></label>
-                  <label className="text-sm font-medium text-slate-700">Téléphone<input required maxLength="25" value={form.numeroTelephone} onChange={(e) => setForm({ ...form, numeroTelephone: e.target.value })} placeholder="+261..." className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]" /></label>
-                  <label className="text-sm font-medium text-slate-700">Numéro CIN (12 chiffres)<input required maxLength="12" inputMode="numeric" pattern="[0-9]{12}" value={form.numeroCin} onChange={(e) => setForm({ ...form, numeroCin: e.target.value.replace(/\D/g, '').slice(0, 12) })} placeholder="123456789012" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]" /></label>
-                  <label className="text-sm font-medium text-slate-700">Numéro d’étudiant<input required maxLength="40" value={form.numeroEtudiant} onChange={(e) => setForm({ ...form, numeroEtudiant: e.target.value })} placeholder="Ex. ETU-2026-001" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]" /></label>
-                  <label className="text-sm font-medium text-slate-700">Filière<input required maxLength="120" value={form.filiere} onChange={(e) => setForm({ ...form, filiere: e.target.value })} placeholder="Ex. DASI" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]" /></label>
-                  <label className="text-sm font-medium text-slate-700">Promotion<select required value={form.promotion} onChange={(e) => { const promotion = e.target.value; setForm({ ...form, promotion, promotionAutre: promotion === 'Autre' ? form.promotionAutre : '', anneePromotion: promotion === 'Autre' ? '' : (promotionAnnees[promotion] || members.find((m) => m.promotion === promotion)?.anneePromotion || '') }) }} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]"><option value="">Choisir une promotion</option>{[...new Set([...promotions, ...members.map((m) => m.promotion).filter((p) => p && !promotionAnnees[p])])].map((promotion) => <option key={promotion} value={promotion} translate="no" className="notranslate">{promotion}</option>)}<option value="Autre">Autre</option></select></label>
-                  {form.promotion === 'Autre' && <label className="text-sm font-medium text-slate-700">Nom de la nouvelle promotion<input required maxLength="80" value={form.promotionAutre} onChange={(e) => setForm({ ...form, promotionAutre: e.target.value })} placeholder="Ex. Aigle" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)]" /></label>}
-                  <label className="text-sm font-medium text-slate-700">Année de promotion<input required maxLength="9" pattern="[0-9]{4}-[0-9]{4}" title="Format attendu : 2024-2025" value={form.anneePromotion} readOnly={form.promotion !== 'Autre' && !!(promotionAnnees[form.promotion] || members.find((m) => m.promotion === form.promotion)?.anneePromotion)} onChange={(e) => setForm({ ...form, anneePromotion: e.target.value.replace(/[^0-9-]/g, '').slice(0, 9) })} placeholder="Ex. 2024-2025" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5 outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary-light)] read-only:bg-slate-50" /></label>
-                </div>
-                {formError && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
-                <div className="mt-5 flex justify-end"><button className="rounded-xl bg-[var(--navy)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--navy)]">{editingId ? 'Enregistrer les modifications' : 'Enregistrer le membre'}</button></div>
-              </form>}
-              {documentMember && <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-slate-900">Signature de {documentMember.nom} {documentMember.prenom}</h3><p className="mt-1 text-xs text-slate-500">Image JPG ou PNG, 2 Mo maximum. Le numéro d’étudiant est saisi dans le formulaire du membre.</p></div><button onClick={() => { setDocumentMember(null); setSignatureFile(null); }} className="rounded-lg px-3 py-1 text-sm text-slate-500 hover:bg-slate-100">Fermer</button></div>
-                <div className="mt-5 grid gap-5 lg:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-sm font-semibold text-slate-800">Dessiner la signature</p>
-                    <p className="mt-1 text-xs text-slate-500">Signez dans la zone avec la souris ou votre doigt.</p>
-                    <canvas ref={signatureCanvasRef} width="900" height="260" onPointerDown={signaturePointerDown} onPointerMove={signaturePointerMove} onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} onPointerCancel={(e) => e.currentTarget.releasePointerCapture(e.pointerId)} className="mt-3 block h-40 w-full touch-none rounded-lg border border-dashed border-slate-300 bg-white" aria-label="Zone de dessin de la signature" />
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" onClick={clearSignatureCanvas} className="signature-clear-button rounded-lg border px-3 py-2 text-xs font-semibold">Effacer</button>
-                      <button type="button" disabled={!signatureDessinee || documentLoading} onClick={saveDrawnSignature} className="rounded-lg bg-[var(--navy)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--navy)] disabled:opacity-40">{documentLoading ? 'Enregistrement...' : 'Enregistrer la signature'}</button>
-                    </div>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-sm font-semibold text-slate-800">Importer une signature</p>
-                    <p className="mt-1 text-xs text-slate-500">Formats JPG ou PNG, 2 Mo maximum.</p>
-                    <input type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onChange={(e) => setSignatureFile(e.target.files?.[0] || null)} className="mt-3 block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-50 file:px-3 file:py-2 file:font-semibold file:text-slate-700" />
-                    <button disabled={!signatureFile || documentLoading} onClick={uploadSignature} className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40">{documentLoading ? 'Envoi...' : 'Envoyer la signature'}</button>
-                  </div>
-                </div>
-              </section>}
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h3 className="font-bold text-slate-900">Liste des membres</h3><p className="mt-1 text-xs text-slate-400">{members.length} membre(s) enregistré(s)</p></div><button onClick={loadMembers} className="action-icon-button" title="Actualiser" aria-label="Actualiser"><img src={actualiserIcon} alt="" className="action-icon" /></button></div>
-                {loading ? <p className="p-8 text-center text-sm text-slate-500">Chargement...</p> : members.length === 0 ? <div className="px-5 py-14 text-center"><p className="font-semibold text-slate-700">Aucun membre enregistré</p><p className="mt-1 text-sm text-slate-400">Utilisez « Ajouter un membre » pour commencer.</p></div> : <div className="campaign-table-scroll" role="region" aria-label="Liste des membres, tableau défilant horizontalement" tabIndex={0}><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Membre</th><th className="px-5 py-3">Téléphone</th><th className="px-5 py-3">CIN</th><th className="px-5 py-3">N° étudiant</th><th className="px-5 py-3">Filière</th><th className="px-5 py-3">Promotion</th><th className="px-5 py-3">Année de promotion</th><th className="px-5 py-3">Inscription</th><th className="px-5 py-3">Statut</th><th className="px-5 py-3">Documents</th><th className="action-column px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{membresParPromotion.flatMap((g) => [<tr key={'promo-'+g.key} className="bg-slate-50/80"><td colSpan={11} className="px-5 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-700"><span translate="no" className={'promotion-badge notranslate ' + promotionBadgeClass(g.promotion)}>{g.promotion}</span><span className="ml-2 font-semibold text-slate-600">{g.anneePromotion}</span><span className="ml-2 text-slate-500">{g.liste.length} membre(s)</span></td></tr>, ...g.liste.map((member) => <tr key={member.id} className="hover:bg-slate-50/80"><td className="px-5 py-4 font-semibold text-slate-800">{member.nom} {member.prenom}</td><td className="px-5 py-4 text-slate-600">{member.numeroTelephone}</td><td className="px-5 py-4 font-mono text-xs text-slate-600">{member.numeroCin}</td><td className="px-5 py-4 font-mono text-xs text-slate-600">{member.numeroEtudiant || '—'}</td><td className="px-5 py-4 text-slate-600">{member.filiere || '—'}</td><td className="px-5 py-4"><span translate="no" className={'promotion-badge notranslate ' + promotionBadgeClass(member.promotion)}>{member.promotion || 'À renseigner'}</span></td><td className="px-5 py-4 text-slate-600">{member.anneePromotion || '—'}</td><td className="px-5 py-4 text-slate-500">{member.dateInscription}</td><td className="px-5 py-4"><span className={`status-badge ${member.statut === 'ACTIF' ? 'status-success' : 'status-muted'}`}>{member.statut}</span></td><td className="px-5 py-4 text-xs"><span className={member.signatureFournie ? 'text-slate-700' : 'text-slate-400'}>Signature {member.signatureFournie ? '✓' : '—'}</span></td><td className="action-column px-5 py-4"><div className="member-actions"><button type="button" onClick={() => { setDocumentMember(member); setSignatureFile(null); }} className="member-action-button" title="Documents" aria-label="Documents"><span aria-hidden="true" className="member-document-icon" style={{ maskImage: `url(${documentIcon})`, WebkitMaskImage: `url(${documentIcon})` }} /></button><button type="button" onClick={() => { setEditingId(member.id); setForm({ nom: member.nom, prenom: member.prenom, numeroTelephone: member.numeroTelephone, numeroCin: member.numeroCin, numeroEtudiant: member.numeroEtudiant || '', filiere: member.filiere || '', promotion: (promotions.includes(member.promotion) || (member.promotion && promotionAnnees[member.promotion])) ? member.promotion : 'Autre', promotionAutre: promotionAnnees[member.promotion] ? '' : (member.promotion || ''), anneePromotion: promotionAnnees[member.promotion] || member.anneePromotion || '' }); setShowForm(true); setFormError(''); }} className="member-action-button"><img src={modifierIcon} alt="Modifier" title="Modifier" className="action-icon" /></button>{member.statut === 'ACTIF' ? <button type="button" onClick={() => archiveMember(member.id)} className="member-action-button member-action-archive" title="Archiver" aria-label="Archiver"><img src={archivesIcon} alt="" className="action-icon" /></button> : <button type="button" onClick={() => desarchiverMember(member)} className="member-action-button" title="Désarchiver" aria-label="Désarchiver"><img src={reactiverIcon} alt="Désarchiver" className="action-icon" /></button>}</div></td></tr>)])}</tbody></table></div>}
-              </section>
-            </>
-          ) : active === 'Accueil' ? (
-            <>
-              <section className="dashboard-hero mb-7 flex min-h-[210px] items-center justify-between gap-6 rounded-[24px] border-0 p-6 text-white shadow-[0_10px_30px_rgba(22,41,74,0.16)] sm:p-10">
-                <div className="dashboard-hero-content relative z-10 min-w-0 flex-1">
-                  <p className="text-sm font-semibold tracking-wide text-white/80">{todayLabel}</p>
-                  <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl">Bonjour, {googleProfile?.name?.trim().split(/\s+/)[0] || nomResponsable}</h2>
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/85">Bienvenue sur votre espace de pilotage. Retrouvez ici la situation globale des membres, des logements, des chambres et des attributions de l'association.</p>
-                </div>
-                <div className="dashboard-hero-image-wrap" aria-hidden="true">
-                  <img src={vanilleImage} alt="" className="dashboard-hero-image" />
-                </div>
-              </section>
-
-              {moduleError && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{moduleError}</p>}
-
-              <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-                <div><h3 className="text-lg font-bold text-slate-900">Vue d'ensemble</h3><p className="mt-1 text-sm text-slate-500">Indicateurs clés de la plateforme</p></div>
-                <p className="text-xs text-slate-400">Données actualisées à l'ouverture de l'accueil</p>
-              </div>
-              <section className="dashboard-stats-grid">
-                <StatCard
-                  label="Membres inscrits"
-                  value={members.length}
-                  icon="users"
-                  hint={`${activeMembers} membres actifs`}
-                />
-                <StatCard
-                  label="Membres hébergés"
-                  value={rapportOccupation.heberges.length}
-                  icon="user-check"
-                  badge={members.length > 0 ? `${Math.round((rapportOccupation.heberges.length / members.length) * 100)} %` : null}
-                  badgeTone={members.length > 0 && (rapportOccupation.heberges.length / members.length) * 100 < 50 ? 'attention' : 'positive'}
-                  hint="avec attribution active"
-                />
-                <StatCard
-                  label="Membres non hébergés"
-                  value={rapportOccupation.nonHeberges.length}
-                  icon="users"
-                  hint="membres actifs sans attribution"
-                />
-                <StatCard
-                  label="Logements"
-                  value={logements.length}
-                  icon="home"
-                  hint={`${logements.filter((l) => l.statut === 'ACTIF').length} logements actifs`}
-                />
-                <StatCard
-                  label="Chambres"
-                  value={chambres.length}
-                  icon="door"
-                  badge={rapportOccupation.aClassifier}
-                  badgeTone={rapportOccupation.aClassifier > 0 ? 'attention' : 'neutral'}
-                  hint="à classifier"
-                />
-                <StatCard
-                  label="Places disponibles"
-                  value={rapportOccupation.placesLibres}
-                  icon="home"
-                  hint={`${rapportOccupation.placesOccupees} place(s) occupée(s)`}
-                />
-              </section>
-
-              <section className="mt-6 grid gap-5 xl:grid-cols-2">
-                <article className="dashboard-overview-card">
-                  <div className="flex items-start justify-between gap-3">
-                    <div><h3 className="font-bold text-slate-900">Répartition des logements</h3><p className="mt-1 text-xs text-slate-500">Capacité et occupation par type</p></div>
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-white">⌂</span>
-                  </div>
-                  <div className="mt-5 space-y-5">
-                    {statistiquesLogements.map((row) => (
-                      <div key={row.type}>
-                        <div className="flex items-center justify-between gap-3">
-                          <div><p className="text-sm font-semibold text-slate-800">{row.type}</p><p className="mt-0.5 text-xs text-slate-500">{row.logements} logement(s) · {row.chambres} chambre(s)</p></div>
-                          <div className="text-right"><p className="text-lg font-bold tabular-nums text-slate-900">{row.taux}%</p><p className="text-[11px] text-slate-500">occupation</p></div>
-                        </div>
-                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[var(--primary)]" style={{width: row.taux + '%'}} /></div>
-                        <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>{row.occupes} place(s) occupée(s) / {row.capacite}</span><span>{row.libres} disponible(s)</span></div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4">
-                    <div><p className="text-[11px] text-slate-500">Logements</p><p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">{logements.length}</p></div>
-                    <div><p className="text-[11px] text-slate-500">Capacité</p><p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">{rapportOccupation.capaciteTotale}</p></div>
-                    <div><p className="text-[11px] text-slate-500">Disponibles</p><p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">{rapportOccupation.placesLibres}</p></div>
-                  </div>
-                </article>
-
-                <article className="dashboard-overview-card">
-                  <div className="flex items-start justify-between gap-3">
-                    <div><h3 className="font-bold text-slate-900">Membres par promotion</h3><p className="mt-1 text-xs text-slate-500">Effectif et situation d'hébergement</p></div>
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-white">♙</span>
-                  </div>
-                  {statistiquesPromotions.length === 0 ? <p className="mt-6 text-sm text-slate-500">Aucun membre enregistré.</p> : <div className="mt-5 space-y-4">
-                    {statistiquesPromotions.map((row) => {
-                      const part = row.total ? Math.round(row.heberges / row.total * 100) : 0
-                      return <div key={row.key}>
-                        <div className="flex items-center justify-between gap-3"><p className="min-w-0 truncate text-sm font-semibold text-slate-800">{row.promotion} <span className="font-normal text-slate-500">({row.anneePromotion})</span></p><p className="shrink-0 text-sm font-bold tabular-nums text-slate-900">{row.total} <span className="text-xs font-normal text-slate-500">membre(s)</span></p></div>
-                        <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-100"><div className="bg-emerald-500" style={{width: part + '%'}} /><div className="bg-rose-300" style={{width: (row.total ? row.nonHeberges / row.total * 100 : 0) + '%'}} /></div>
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs"><span className="text-emerald-700">{row.heberges} hébergé(s)</span><span className="text-rose-700">{row.nonHeberges} non hébergé(s)</span><span className="text-slate-500">{row.actifs} actif(s)</span></div>
-                      </div>
-                    })}
-                  </div>}
-                  <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4">
-                    <div><p className="text-[11px] text-slate-500">Inscrits</p><p className="mt-1 text-lg font-bold text-slate-900 tabular-nums">{members.length}</p></div>
-                    <div><p className="text-[11px] text-slate-500">Hébergés</p><p className="mt-1 text-lg font-bold text-emerald-700 tabular-nums">{rapportOccupation.heberges.length}</p></div>
-                    <div><p className="text-[11px] text-slate-500">Non hébergés</p><p className="mt-1 text-lg font-bold text-rose-700 tabular-nums">{rapportOccupation.nonHeberges.length}</p></div>
-                  </div>
-                </article>
-              </section>
-
-              <section className="mt-6 grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-                <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-bold text-slate-900">Occupation des logements</h3><p className="mt-1 text-xs text-slate-500">Capacité des chambres classifiées pour AESNA</p></div><p className="text-2xl font-bold text-[var(--primary)]">{rapportOccupation.taux}%</p></div>
-                  <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-[var(--primary)] to-[var(--blue-accent)] transition-[width] duration-700" style={{ width: rapportOccupation.taux + '%' }} /></div>
-                  <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>{rapportOccupation.placesOccupees} place(s) occupée(s)</span><span>{rapportOccupation.placesLibres} place(s) libre(s)</span></div>
-                  <div className="mt-6 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Chambres occupées</p><p className="mt-1 text-xl font-bold text-slate-800">{rapportOccupation.chambresOccupees}</p></div>
-                    <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Chambres sans occupant</p><p className="mt-1 text-xl font-bold text-slate-800">{rapportOccupation.chambresLibres}</p></div>
-                  </div>
-                </article>
-
-                <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                  <h3 className="font-bold text-slate-900">Campagnes</h3><p className="mt-1 text-xs text-slate-500">État des campagnes de logement</p>
-                  <div className="mt-5 space-y-3">
-                    <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3"><span className="text-sm text-emerald-800">En cours</span><strong className="text-lg text-emerald-800">{campagnes.filter((c) => c.statut === 'EN_COURS').length}</strong></div>
-                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-sm text-slate-600">En préparation</span><strong className="text-lg text-slate-800">{campagnes.filter((c) => c.statut === 'BROUILLON').length}</strong></div>
-                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-sm text-slate-600">Clôturées</span><strong className="text-lg text-slate-800">{campagnes.filter((c) => c.statut === 'CLOTUREE').length}</strong></div>
-                  </div>
-                  <button onClick={() => { setActive('Campagnes'); loadCampagnes(); }} className="mt-4 text-sm font-semibold text-[var(--primary)] hover:underline">Consulter les campagnes →</button>
-                </article>
-              </section>
-
-              <section className="mt-6 grid gap-5 xl:grid-cols-2">
-                <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                  <div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-slate-900">Dernières attributions</h3><p className="mt-1 text-xs text-slate-500">Les cinq dernières opérations enregistrées</p></div>
-                  {attributions.length === 0 ? <p className="p-6 text-sm text-slate-500">Aucune attribution enregistrée pour le moment.</p> : <div className="divide-y divide-slate-100">{[...attributions].sort((a, b) => new Date(b.dateAttribution || 0) - new Date(a.dateAttribution || 0)).slice(0, 5).map((a) => <div key={a.id} className="flex items-center justify-between gap-3 px-5 py-3.5"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{a.membre}</p><p className="mt-1 truncate text-xs text-slate-500">{a.logement} ({a.codeLogement}) · Chambre {a.chambre}</p></div><div className="shrink-0 text-right"><span className={'rounded-full px-2 py-1 text-[10px] font-semibold ' + (a.statut === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500')}>{a.statut === 'ACTIVE' ? 'Active' : a.statut === 'ANNULEE' ? 'Annulée' : 'Terminée'}</span><p className="mt-1 text-[11px] text-slate-400">{a.dateAttribution || 'Date non renseignée'}</p></div></div>)}</div>}
-                  <div className="border-t border-slate-100 px-5 py-3"><button onClick={() => { setActive('Attributions'); loadAttributions(); }} className="dashboard-attributions-link text-sm font-semibold text-[var(--primary)] hover:underline">Voir toutes les attributions →</button></div>
-                </article>
-
-                <article className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <h3 className="font-bold text-slate-900">Points à surveiller</h3><p className="mt-1 text-xs text-slate-500">Éléments nécessitant éventuellement une action</p>
-                  <div className="mt-4 space-y-3">
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3"><span className="text-sm text-rose-800">Membres actifs non hébergés</span><strong className="text-lg text-rose-800">{rapportOccupation.nonHeberges.length}</strong></div>
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-amber-50 px-4 py-3"><span className="text-sm text-amber-800">Chambres à classifier</span><strong className="text-lg text-amber-800">{rapportOccupation.aClassifier}</strong></div>
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><span className="text-sm text-slate-700">Logements sans chambre</span><strong className="text-lg text-slate-800">{logements.filter((l) => !chambres.some((c) => Number(c.logementId) === Number(l.id))).length}</strong></div>
-                  </div>
-                  <p className="mt-4 text-xs leading-relaxed text-slate-400">Les alertes sont calculées automatiquement à partir des informations enregistrées.</p>
-                </article>
-              </section>
-
-
-            </>
-          ) : active === 'Logements' ? (
-            <>
-              <PageHero breadcrumb="Administration / Logements" title="Gestion des logements" subtitle="Enregistrez vos bâtiments et suivez leurs codes." action={<button onClick={() => { setShowLogementForm(!showLogementForm); setEditingLogementId(null); setLogementForm(emptyLogement); setModuleError(''); }} className="page-hero-button">+ Ajouter un logement</button>} />
-              {moduleError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{moduleError}</p>}
-              {showLogementForm && <form onSubmit={saveLogement} className="mb-6 rounded-2xl border border-slate-200 bg-white p-6">
-                <h3 className="font-bold">{editingLogementId ? 'Modifier le logement' : 'Nouveau logement'}</h3>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-medium">Nom du logement<input required maxLength="255" value={logementForm.adresse} onChange={(e) => setLogementForm({ ...logementForm, adresse: e.target.value })} placeholder="Ex. Préfat ou Bâtiment A" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                  <label className="text-sm font-medium">Code du logement<input required maxLength="30" pattern="[A-Za-z]+-[0-9]+" title="Format attendu : O-10, J-05 ou G-03" value={logementForm.code} onChange={(e) => setLogementForm({ ...logementForm, code: e.target.value.toUpperCase() })} placeholder="Ex. O-10" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                  <label className="text-sm font-medium sm:col-span-2">Description<textarea maxLength="1000" rows="3" value={logementForm.description} onChange={(e) => setLogementForm({ ...logementForm, description: e.target.value })} placeholder="Informations complémentaires..." className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                </div>
-                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setShowLogementForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Annuler</button><button className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--navy)]">Enregistrer</button></div>
-              </form>}
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="flex items-center justify-between border-b px-5 py-4"><div><h3 className="font-bold">Liste des logements</h3><p className="mt-1 text-xs text-slate-400">{logements.length} logement(s)</p></div><button onClick={loadLogements} className="action-icon-button" title="Actualiser" aria-label="Actualiser"><img src={actualiserIcon} alt="" className="action-icon" /></button></div>
-                {logements.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">Aucun logement enregistré. Ajoutez votre premier logement.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Nom du logement</th><th className="px-5 py-3">Code</th><th className="px-5 py-3">Chambres</th><th className="px-5 py-3">Statut</th><th className="action-column px-5 py-3">Actions</th></tr></thead><tbody className="divide-y">{logements.map((l) => <tr key={l.id}><td className="px-5 py-4 font-semibold">{l.adresse}</td><td className="px-5 py-4 text-slate-600">{l.code}</td><td className="px-5 py-4">{l.nombreChambres}</td><td className="px-5 py-4"><span className={`status-badge ${l.statut === 'ACTIF' ? 'status-success' : 'status-muted'}`}>{l.statut}</span></td><td className="action-column px-5 py-4"><div className="flex items-center justify-center gap-8"><button onClick={() => { setEditingLogementId(l.id); setLogementForm({ code: l.code, adresse: l.adresse, description: l.description || '' }); setShowLogementForm(true); }} className="text-xs font-semibold text-slate-700 hover:text-slate-950 action-icon-button"><img src={modifierIcon} alt="Modifier" title="Modifier" className="action-icon" /></button><button type="button" onClick={() => toggleLogement(l)} aria-label={l.statut === 'ACTIF' ? 'Désactiver' : 'Activer'} title={l.statut === 'ACTIF' ? 'Désactiver' : 'Activer'} className={l.statut === 'ACTIF' ? 'action-icon-button' : 'text-xs font-semibold text-slate-600 hover:text-slate-900'}>{l.statut === 'ACTIF' ? <img src={desactiverIcon} alt="Désactiver" title="Désactiver" className="action-icon" /> : 'Activer'}</button></div></td></tr>)}</tbody></table></div>}
-              </section>
-            </>
-          ) : active === 'Chambres' ? (
-            <>
-              <PageHero breadcrumb="Administration / Chambres" title="Gestion des chambres" subtitle="Définissez les chambres et suivez leurs capacités d'accueil." action={<button disabled={!logements.some((l) => l.statut === 'ACTIF')} onClick={() => { setShowChambreForm(!showChambreForm); setEditingChambreId(null); setChambreForm(emptyChambre); setChambreLogementType(''); setChambreCodes([]); setCodesError(''); setCodeSearch(''); setCodeMenuOpen(false); setModuleError(''); }} className="page-hero-button disabled:cursor-not-allowed disabled:opacity-50">+ Ajouter une chambre</button>} />
-              {moduleError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{moduleError}</p>}
-              {showChambreForm && <form onSubmit={saveChambre} className="mb-6 rounded-2xl border border-slate-200 bg-white p-6">
-                <h3 className="font-bold">{editingChambreId ? 'Modifier la chambre' : 'Nouvelle chambre'}</h3>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-medium">Logement (type)
-                    <select required value={chambreLogementType} onChange={(e) => choisirTypeLogement(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5">
-                      <option value="">Choisir un type de logement</option>
-                      {[...new Set(logements.filter((l) => l.statut === 'ACTIF').map((l) => l.adresse.toLowerCase().includes('préfat') || l.adresse.toLowerCase().includes('prefat') ? 'Préfat' : 'Bâtiment'))].sort((a, b) => a.localeCompare(b, 'fr')).map((type) => <option key={type} value={type}>{type}</option>)}
-                    </select>
-                  </label>
-                  <div className="relative text-sm font-medium">
-                    <label htmlFor="chambre-code-search">Numéro de chambre</label>
-                    <input id="chambre-code-search" type="text" autoComplete="off" role="combobox" aria-expanded={codeMenuOpen} aria-controls="chambre-code-options"
-                      disabled={!chambreLogementType || codesLoading || chambreCodes.length === 0}
-                      value={codeSearch}
-                      onChange={(e) => { setCodeSearch(e.target.value.toUpperCase()); setCodeMenuOpen(true); if (chambreForm.numero !== e.target.value.toUpperCase()) setChambreForm((current) => ({ ...current, numero: '', logementId: '' })); }}
-                      onFocus={() => { setCodeMenuOpen(true); setCodeSearch('') }}
-                      onBlur={() => window.setTimeout(() => { setCodeMenuOpen(false); setCodeSearch(chambreForm.numero) }, 120)}
-                      placeholder={!chambreLogementType ? "Choisissez d'abord un type de logement" : codesLoading ? 'Chargement des codes...' : 'Rechercher un code (ex. D-01)'}
-                      className="chambre-code-input mt-2 w-full rounded-xl border px-3 py-2.5" />
-                    {codeMenuOpen && chambreLogementType && !codesLoading && chambreCodes.length > 0 && <div id="chambre-code-options" role="listbox" className="chambre-code-menu absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border shadow-xl">
-                      {chambreCodes.filter((item) => item.code.toUpperCase().includes(codeSearch.toUpperCase())).map((item) => <button type="button" role="option" aria-selected={String(item.id) === String(chambreForm.logementId)} key={item.id} onMouseDown={(event) => event.preventDefault()} onClick={() => choisirCodeLogement(item)} className="chambre-code-option flex w-full items-center justify-between px-3 py-2.5 text-left">
-                        <span>{item.code}</span>
-                      </button>)}
-                      {chambreCodes.filter((item) => item.code.toUpperCase().includes(codeSearch.toUpperCase())).length === 0 && <p className="px-3 py-2.5 text-xs opacity-70">Aucun code correspondant.</p>}
-                    </div>}
-                    {codesLoading && <p className="mt-1 text-xs font-normal text-slate-400">Chargement des codes...</p>}
-                    {codesError && <p role="alert" className="mt-1 text-xs font-normal text-red-500">{codesError} <button type="button" className="underline" onClick={() => loadCodesLogement(chambreLogementType)}>Réessayer</button></p>}
-                    {chambreLogementType && !codesLoading && !codesError && chambreCodes.length === 0 && <p className="mt-1 text-xs font-normal text-slate-500">Aucun logement de ce type. Créez-en un dans le module Logements.</p>}
-                    {chambreForm.logementId && chambreForm.numero && <p className="mt-1 text-xs font-normal text-slate-500">Logement : {chambreLogementType} {chambreForm.numero}</p>}
-                  </div>
-                  <label className="text-sm font-medium">Type / partie AESNA<select required value={chambreForm.typeChambre || ''} onChange={(e) => setChambreForm({ ...chambreForm, typeChambre: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5"><option value="">Choisir une partie</option>{(chambreLogementType === 'Préfat' || logements.find((l) => String(l.id) === String(chambreForm.logementId))?.adresse?.toLowerCase().includes('préfat') || logements.find((l) => String(l.id) === String(chambreForm.logementId))?.adresse?.toLowerCase().includes('prefat') ? ((chambreForm.numero || '').toUpperCase() === 'H-09' ? [['PREFAT_PORT1','Préfat — Port 1 (4 personnes)']] : (chambreForm.numero || '').toUpperCase() === 'G-02' ? [['PREFAT_PORT1','Préfat — Port 1 (4 personnes)'],['AIGLE_PORT4','Préfat — Aigle Port 4 (2 personnes)']] : (chambreForm.numero || '').toUpperCase() === 'F-06' ? [['AIGLE_PORT4','Préfat — Aigle Port 4 (2 personnes)']] : (chambreForm.numero || '').toUpperCase() === 'F-012' ? [['PREFAT_PORT3','Préfat — Port 3 (4 personnes)'],['AIGLE_PORT4','Préfat — Aigle Port 4 (2 personnes)'],['AIGLE_PORT5','Préfat — Aigle Port 5 (2 personnes)']] : [['PREFAT_PORT1','Préfat — Port 1 (4 personnes)'],['PREFAT_PORT2','Préfat — Port 2 (4 personnes)'],['PREFAT_PORT3','Préfat — Port 3 (4 personnes)'],['AIGLE_PORT4','Préfat — Aigle Port 4 (2 personnes)'],['AIGLE_PORT5','Préfat — Aigle Port 5 (2 personnes)'],['PIGEON','Préfat — Pigeon (1 personne)']]) : [['BATIMENT_DEMI','Bâtiment — Demi-chambre AESNA (4 personnes)'],['BATIMENT_COMPLETE','Bâtiment — Chambre complète (8 personnes)']]).map(([value,label]) => <option key={value} value={value}>{label}</option>)}{chambreForm.typeChambre === 'PREFAT_BAS' && <option value="PREFAT_BAS" disabled>Ancienne répartition (historique)</option>}{chambreForm.typeChambre === 'AIGLE' && <option value="AIGLE" disabled>Ancienne chambre Aigle (historique)</option>}</select></label>
-                  <label className="text-sm font-medium">État<select value={chambreForm.statut} onChange={(e) => setChambreForm({ ...chambreForm, statut: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5"><option value="DISPONIBLE">Disponible</option><option value="INDISPONIBLE">Indisponible</option><option value="MAINTENANCE">En maintenance</option></select></label>
-                  <label className="text-sm font-medium sm:col-span-2">Description<textarea rows="2" maxLength="500" value={chambreForm.description} onChange={(e) => setChambreForm({ ...chambreForm, description: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                </div>
-                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setShowChambreForm(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Annuler</button><button disabled={!chambreLogementType || !chambreForm.logementId || !chambreForm.numero || codesLoading} className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--navy)] disabled:cursor-not-allowed disabled:opacity-50">Enregistrer</button></div>
-              </form>}
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="flex items-center justify-between border-b px-5 py-4"><div><h3 className="font-bold">Liste des chambres</h3><p className="mt-1 text-xs text-slate-400">{chambres.length} chambre(s)</p></div><button onClick={loadChambres} className="action-icon-button" title="Actualiser" aria-label="Actualiser"><img src={actualiserIcon} alt="" className="action-icon" /></button></div>
-                {chambres.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">Aucune chambre enregistrée. Ajoutez d'abord un logement, puis ses chambres.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Nom du logement</th><th className="px-5 py-3">Code</th><th className="px-5 py-3">Partie AESNA</th><th className="px-5 py-3">Places disponibles</th><th className="px-5 py-3">État</th><th className="action-column px-5 py-3">Actions</th></tr></thead><tbody className="divide-y">{chambres.map((c) => <tr key={c.id}><td className="px-5 py-4">{c.logementNom}</td><td className="px-5 py-4 text-slate-600">{c.logementCode}</td><td className="px-5 py-4 font-semibold">{({ BATIMENT_DEMI: 'Demi-chambre', BATIMENT_COMPLETE: 'Chambre complète', PREFAT_PORT1: 'Préfat — Port 1', PREFAT_PORT2: 'Préfat — Port 2', PREFAT_PORT3: 'Préfat — Port 3', AIGLE_PORT4: 'Aigle — Port 4', AIGLE_PORT5: 'Aigle — Port 5', PIGEON: 'Pigeon', PREFAT_BAS: 'Ancienne répartition (historique)', AIGLE: 'Ancienne chambre Aigle (historique)' })[c.typeChambre] || 'À définir'}</td><td className="px-5 py-4"><span className={c.typeChambre ? "font-semibold text-slate-700" : "font-medium text-slate-500"}>{c.typeChambre ? c.placesDisponibles + ' / ' + c.capacite : 'À définir'}</span>{c.typeChambre && <span className="ml-1 text-xs text-slate-400">libres</span>}</td><td className="px-5 py-4"><span className={`status-badge ${c.statut === 'DISPONIBLE' ? 'status-success' : c.statut === 'MAINTENANCE' ? 'status-warning' : 'status-error'}`}>{c.statut === 'DISPONIBLE' ? 'Disponible' : c.statut === 'MAINTENANCE' ? 'Maintenance' : 'Indisponible'}</span></td><td className="action-column px-5 py-4"><div className="flex items-center justify-center"><button onClick={() => { const logement = logements.find((l) => String(l.id) === String(c.logementId)); const type = logement?.adresse?.toLowerCase().includes('préfat') || logement?.adresse?.toLowerCase().includes('prefat') ? 'Préfat' : 'Bâtiment'; setEditingChambreId(c.id); setChambreForm({ numero: c.numero, typeChambre: c.typeChambre || '', description: c.description || '', logementId: String(c.logementId), statut: c.statut }); setChambreLogementType(type); setChambreCodes([]); setCodeSearch(c.numero); setCodesError(''); setShowChambreForm(true); loadCodesLogement(type, c.logementId); }} className="text-xs font-semibold text-slate-700 hover:text-slate-950 action-icon-button"><img src={modifierIcon} alt="Modifier" title="Modifier" className="action-icon" /></button></div></td></tr>)}</tbody></table></div>}
-                <p className="border-t px-5 py-3 text-xs text-slate-400">* Les places occupées sont calculées à partir des attributions actives de la campagne en cours.</p>
-              </section>
-            </>
-          ) : active === 'Attributions' ? (
-            <>
-              <PageHero breadcrumb="Administration / Attributions" title="Attribution des logements" subtitle="Suivez les attributions de chambres aux membres." action={<button onClick={() => { setShowAttributionForm(!showAttributionForm); setEditingAttributionId(null); setAttributionForm({ ...emptyAttribution, campagneId: campagnes.find((c) => c.statut === 'EN_COURS')?.id || '' }); setModuleError(''); }} disabled={!campagnes.some((c) => c.statut === 'EN_COURS')} className="page-hero-button disabled:cursor-not-allowed disabled:opacity-50">+ Nouvelle attribution</button>} />
-              {moduleError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{moduleError}</p>}
-              {!campagnes.some((c) => c.statut === 'EN_COURS') && <p className="mb-4 rounded-xl bg-[var(--bg-subtle)] border border-slate-200 p-4 text-sm text-slate-700">Aucune campagne n'est en cours. Activez d'abord une campagne dans le module Campagnes.</p>}
-              {showAttributionForm && <form onSubmit={saveAttribution} className="mb-6 rounded-2xl border border-slate-200 bg-white p-6">
-                <h3 className="font-bold text-slate-900">{editingAttributionId ? 'Modifier l’attribution' : 'Nouvelle attribution'}</h3>
-                <p className="mt-1 text-sm text-slate-500">Choisissez la campagne, le membre et une chambre ayant encore des places libres.</p>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-medium">Campagne en cours<select required value={attributionForm.campagneId} onChange={(e) => setAttributionForm({ ...attributionForm, campagneId: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5"><option value="">Choisir une campagne</option>{campagnes.filter((c) => c.statut === 'EN_COURS').map((c) => <option key={c.id} value={c.id}>{c.libelle}</option>)}</select></label>
-                  <label className="text-sm font-medium">Membre<select required value={attributionForm.membreId} onChange={(e) => setAttributionForm({ ...attributionForm, membreId: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5"><option value="">Choisir un membre actif</option>{members.filter((m) => m.statut === 'ACTIF').map((m) => <option key={m.id} value={m.id}>{m.nom} {m.prenom} — {m.numeroEtudiant || m.numeroCin}</option>)}</select></label>
-                  <label className="text-sm font-medium sm:col-span-2">Chambre disponible<select required value={attributionForm.chambreId} onChange={(e) => setAttributionForm({ ...attributionForm, chambreId: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5"><option value="">Choisir une chambre</option>{chambres.filter((c) => ((c.statut === 'DISPONIBLE' && c.typeChambre && c.placesDisponibles > 0) || (editingAttributionId && String(c.id) === String(attributionForm.chambreId))) && logements.find((l) => String(l.id) === String(c.logementId))?.statut === 'ACTIF').map((c) => <option key={c.id} value={c.id}>{c.logementNom} ({c.logementCode}) — {({ PREFAT_PORT1: 'Préfat — Port 1', PREFAT_PORT2: 'Préfat — Port 2', PREFAT_PORT3: 'Préfat — Port 3', AIGLE_PORT4: 'Aigle — Port 4', AIGLE_PORT5: 'Aigle — Port 5', PIGEON: 'Pigeon', BATIMENT_DEMI: 'Demi-chambre', BATIMENT_COMPLETE: 'Chambre complète', PREFAT_BAS: 'Ancienne répartition (historique)', AIGLE: 'Ancienne chambre Aigle (historique)' })[c.typeChambre] || c.numero} · {c.placesDisponibles} place(s) libre(s)</option>)}</select></label>
-                  
-                  <label className="text-sm font-medium sm:col-span-2">Motif / observation<textarea rows="2" maxLength="1000" value={attributionForm.motif} onChange={(e) => setAttributionForm({ ...attributionForm, motif: e.target.value })} placeholder="Observation facultative..." className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                  <label className="flex items-start gap-2 rounded-xl bg-[var(--bg-subtle)] border border-slate-200 p-3 text-sm text-slate-700 sm:col-span-2"><input required type="checkbox" checked={attributionForm.conditionsVerifiees} onChange={(e) => setAttributionForm({ ...attributionForm, conditionsVerifiees: e.target.checked })} className="mt-1" /><span>Je confirme avoir vérifié les conditions d'éligibilité de ce membre selon la campagne sélectionnée.</span></label>
-                </div>
-                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setShowAttributionForm(false); setEditingAttributionId(null); setAttributionForm(emptyAttribution); }} className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Annuler</button><button disabled={!attributionForm.conditionsVerifiees} className="rounded-xl bg-blue-700 px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">{editingAttributionId ? 'Enregistrer les modifications' : 'Valider l’attribution'}</button></div>
-              </form>}
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="flex items-center justify-between border-b px-5 py-4"><div><h3 className="font-bold">Historique des attributions</h3><p className="mt-1 text-xs text-slate-400">{attributions.length} attribution(s) enregistrée(s)</p></div><button onClick={loadAttributions} className="action-icon-button" title="Actualiser" aria-label="Actualiser"><img src={actualiserIcon} alt="" className="action-icon" /></button></div>
-                {attributions.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">Aucune attribution pour le moment. Cliquez sur « Nouvelle attribution » pour commencer.</p> : <div className="history-attributions-scroll" role="region" aria-label="Historique des attributions, tableau défilant horizontalement" tabindex="0"><table className="text-left text-sm history-attributions-table"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Date</th><th className="px-5 py-3">Membre</th><th className="px-5 py-3">Campagne</th><th className="px-5 py-3">Logement</th><th className="px-5 py-3">Chambre</th><th className="px-5 py-3">Occupation</th><th className="px-5 py-3">Statut</th><th className="action-column px-5 py-3">Action</th></tr></thead><tbody className="divide-y">{attributions.map((a) => <tr key={a.id}><td className="px-5 py-4">{a.dateAttribution}</td><td className="px-5 py-4 font-semibold">{a.membre}</td><td className="px-5 py-4">{a.campagne}</td><td className="px-5 py-4">{a.logement} ({a.codeLogement})</td><td className="px-5 py-4">{({ PREFAT_PORT1: 'Préfat — Port 1', PREFAT_PORT2: 'Préfat — Port 2', PREFAT_PORT3: 'Préfat — Port 3', AIGLE_PORT4: 'Aigle — Port 4', AIGLE_PORT5: 'Aigle — Port 5', PIGEON: 'Pigeon', BATIMENT_DEMI: 'Demi-chambre', BATIMENT_COMPLETE: 'Chambre complète', PREFAT_BAS: 'Ancienne répartition (historique)', AIGLE: 'Ancienne chambre Aigle (historique)' })[a.typeChambre] || '—'}</td><td className="px-5 py-4">{a.placesOccupees} / {a.capacite} personne(s)</td><td className="px-5 py-4"><span className={`status-badge ${a.statut === 'ACTIVE' ? 'status-success' : a.statut === 'ANNULEE' ? 'status-error' : 'status-muted'}`}>{a.statut === 'ACTIVE' ? 'Active' : a.statut === 'ANNULEE' ? 'Annulée' : 'Terminée'}</span></td><td className="px-5 py-4"><div className="flex items-center gap-3">{a.statut === 'ACTIVE' && <><button onClick={() => { setEditingAttributionId(a.id); setAttributionForm({ campagneId: String(a.campagneId), membreId: String(a.membreId), chambreId: String(a.chambreId), motif: a.motif || '', conditionsVerifiees: true }); setShowAttributionForm(true); setModuleError(''); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="text-xs font-semibold text-blue-700 hover:text-blue-900 action-icon-button"><img src={modifierIcon} alt="Modifier" title="Modifier" className="action-icon" /></button><button onClick={() => annulerAttribution(a)} className="text-xs font-semibold text-slate-500 hover:text-slate-800 action-icon-button"><img src={annulerIcon} alt="Annuler" title="Annuler" className="action-icon" /></button><button type="button" onClick={() => terminerAttribution(a)} className="action-icon-button" title="Marquer comme terminée" aria-label="Marquer comme terminée"><img src={terminerIcon} alt="Terminer" title="Terminer" className="action-icon" /></button></>}{a.statut === 'ANNULEE' && <button type="button" onClick={() => reactiverAttribution(a)} className="action-icon-button" title="Réactiver cette attribution" aria-label="Réactiver cette attribution"><img src={reactiverIcon} alt="Réactiver" title="Réactiver" className="action-icon" style={{ width: '30px', height: '30px' }} /></button>}</div></td></tr>)}</tbody></table></div>}
-              </section>
-            </>
-          ) : active === 'Rapports' ? (
-            <>
-              <PageHero breadcrumb="Administration / Rapports" title="Rapport d'occupation des logements" subtitle="Consultez les statistiques et exportez vos rapports." />
-              {moduleError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{moduleError}</p>}
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                {[{label:'Logements enregistrés',value:logements.length,note:'Bâtiments et Préfats',tone:'navy'},{label:'Chambres occupées',value:rapportOccupation.chambresOccupees,note:'Au moins un membre attribué',tone:'blue'},{label:'Places occupées',value:rapportOccupation.placesOccupees,note:'Sur '+rapportOccupation.capaciteTotale+' places classifiées',tone:'amber'},{label:'Places disponibles',value:rapportOccupation.placesLibres,note:'Capacité restante',tone:'green'},{label:'Membres hébergés',value:rapportOccupation.heberges.length,note:'Avec attribution active',tone:'teal'},{label:'Membres non hébergés',value:rapportOccupation.nonHeberges.length,note:'Membres actifs sans attribution',tone:'rose'}].map((stat) => <article key={stat.label} className="report-stat-card rounded-2xl border border-slate-200 bg-white p-5" data-tone={stat.tone}><p className="text-sm font-medium text-slate-500">{stat.label}</p><p className="report-stat-value mt-4 text-3xl font-bold">{stat.value}</p><p className="mt-1 text-xs text-slate-400">{stat.note}</p></article>)}
-              </section>
-              <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold text-slate-900">Taux d'occupation</h3><p className="mt-1 text-xs text-slate-500">Basé sur les capacités des chambres dont la partie AESNA est définie.</p></div><p className="report-occupation-rate text-2xl font-bold">{rapportOccupation.taux}%</p></div>
-                <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-50"><div className="report-occupation-progress h-full rounded-full" style={{width: rapportOccupation.taux+'%'}} /></div>
-                <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500"><span>{rapportOccupation.chambresLibres} chambre(s) sans occupant</span><span>{rapportOccupation.aClassifier} chambre(s) à classifier</span></div>
-              </section>
-              <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="border-b px-5 py-4"><h3 className="font-bold text-slate-900">Détail de l'occupation par chambre</h3><p className="mt-1 text-xs text-slate-400">{rapportOccupation.rooms.length} chambre(s) enregistrée(s)</p></div>
-                {rapportOccupation.rooms.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">Aucune chambre enregistrée.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Logement</th><th className="px-5 py-3">Chambre</th><th className="px-5 py-3">Type / partie AESNA</th><th className="px-5 py-3">Membres hébergés</th><th className="px-5 py-3">Occupation</th><th className="px-5 py-3">Places libres</th><th className="px-5 py-3">État</th></tr></thead><tbody className="divide-y">{rapportOccupation.rooms.map((room) => <tr key={room.id}><td className="px-5 py-4"><p className="font-semibold">{room.logementNom || room.logement?.nom || '—'}</p><p className="text-xs text-slate-400">{room.logementCode || room.logement?.code || ''}</p></td><td className="px-5 py-4 font-semibold">{room.numero}</td><td className="px-5 py-4 text-slate-600">{({BATIMENT_DEMI:'Demi-chambre',BATIMENT_COMPLETE:'Chambre complète',PREFAT_PORT1:'Préfat — Port 1',PREFAT_PORT2:'Préfat — Port 2',PREFAT_PORT3:'Préfat — Port 3',AIGLE_PORT4:'Aigle — Port 4',AIGLE_PORT5:'Aigle — Port 5',PIGEON:'Pigeon',PREFAT_BAS:'Ancienne répartition (historique)',AIGLE:'Ancienne chambre Aigle (historique)'})[room.typeChambre] || 'À définir'}</td><td className="px-5 py-4">{room.occupants.length ? <div className="space-y-1">{room.occupants.map((person) => <p key={person.id} className="font-medium text-slate-700">{person.membre}</p>)}</div> : <span className="text-slate-400">Aucun</span>}</td><td className="px-5 py-4">{room.typeChambre ? room.occupees+' / '+room.capacite : '—'}</td><td className="px-5 py-4">{room.typeChambre ? room.libres : '—'}</td><td className="px-5 py-4"><span className={`status-badge ${!room.typeChambre ? 'status-muted' : room.occupees >= room.capacite ? 'status-error' : room.occupees ? 'status-warning' : 'status-success'}`}>{!room.typeChambre ? 'À classifier' : room.occupees >= room.capacite ? 'Complète' : room.occupees ? 'Partiellement occupée' : 'Libre'}</span></td></tr>)}</tbody></table></div>}
-              </section>
-              <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="border-b px-5 py-4"><h3 className="font-bold text-slate-900">Suivi des membres non hébergés</h3><p className="mt-1 text-xs text-slate-400">{rapportOccupation.nonHeberges.length} membre(s) actif(s) sans attribution active, regroupés par promotion.</p></div>
-                {rapportOccupation.nonHeberges.length === 0 ? <p className="p-8 text-center text-sm text-slate-600">Tous les membres actifs disposent d'une attribution active.</p> : <div className="divide-y">{Object.entries(rapportOccupation.nonHeberges.reduce((groups, member) => { const key = `${member.promotion?.trim() || 'Promotion à renseigner'}||${member.anneePromotion?.trim() || 'Année à renseigner'}`; (groups[key] ||= []).push(member); return groups }, {})).sort(([a],[b]) => a.localeCompare(b,'fr')).map(([groupe, liste]) => { const [promotion, anneePromotion] = groupe.split('||'); return <div key={groupe} className="p-5"><div className="mb-3 flex items-center justify-between"><h4><span translate="no" className={'promotion-badge report-nonhosted-promotion-badge notranslate ' + promotionBadgeClass(promotion)}>{promotion}</span><span className="ml-2 text-sm text-slate-500">{anneePromotion}</span></h4><span className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">{liste.length} non hébergé(s)</span></div><div className="overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="text-xs text-slate-400"><tr><th className="py-2">Nom et prénom</th><th className="py-2">N° étudiant</th><th className="py-2">Filière</th><th className="py-2">Téléphone</th></tr></thead><tbody className="divide-y">{liste.map((m) => <tr key={m.id}><td className="py-3 font-medium">{m.nom} {m.prenom}</td><td className="py-3">{m.numeroEtudiant || '—'}</td><td className="py-3">{m.filiere || '—'}</td><td className="py-3">{m.numeroTelephone}</td></tr>)}</tbody></table></div></div>})}</div>}
-              </section>
-              <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="border-b px-5 py-4"><h3 className="font-bold text-slate-900">Membres déjà hébergés</h3><p className="mt-1 text-xs text-slate-400">{rapportOccupation.heberges.length} membre(s) avec attribution active.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-3">Membre</th><th className="px-5 py-3">Promotion</th><th className="px-5 py-3">Logement</th><th className="px-5 py-3">Chambre</th><th className="px-5 py-3">Campagne</th></tr></thead><tbody className="divide-y">{Object.entries(rapportOccupation.heberges.reduce((groups, m) => { const key = `${m.promotion?.trim() || 'Promotion à renseigner'}||${m.anneePromotion?.trim() || 'Année à renseigner'}`; (groups[key] ||= []).push(m); return groups }, {})).sort(([a],[b]) => a.localeCompare(b,'fr')).flatMap(([groupe, liste]) => { const [promotion, anneePromotion] = groupe.split('||'); return [<tr key={'heberge-'+groupe} className="bg-slate-50/80"><td colSpan={5} className="px-5 py-2.5 text-xs font-bold uppercase text-slate-700"><span translate="no" className={'promotion-badge notranslate ' + promotionBadgeClass(promotion)}>{promotion}</span><span className="ml-2 font-semibold text-slate-600">{anneePromotion}</span><span className="ml-2 text-slate-500">{liste.length} membre(s)</span></td></tr>, ...liste.map((m) => { const a = attributions.find((x) => Number(x.membreId) === Number(m.id) && x.statut === 'ACTIVE'); return <tr key={m.id}><td className="px-5 py-4 font-medium">{m.nom} {m.prenom}</td><td className="px-5 py-4">{m.promotion || 'À renseigner'}</td><td className="px-5 py-4">{a?.logement} ({a?.codeLogement})</td><td className="px-5 py-4">{a?.chambre || '—'}</td><td className="px-5 py-4">{a?.campagne}</td></tr>})]})}</tbody></table></div></section>
-              <p className="mt-3 text-xs text-slate-400">Le rapport compte les attributions au statut « Active ». Les chambres non classifiées sont affichées, mais exclues du calcul de capacité et du taux d'occupation.</p>
-            </>
-          ) : active === 'Campagnes' ? (
-            <>
-              <PageHero breadcrumb="Administration / Campagnes" title="Gestion des campagnes" subtitle="Préparez et suivez les campagnes d'attribution." action={<button onClick={() => { setShowCampagneForm(!showCampagneForm); setEditingCampagneId(null); setCampagneForm(emptyCampagne); setModuleError(''); }} className="page-hero-button">+ Nouvelle campagne</button>} />
-              {moduleError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{moduleError}</p>}
-              {showCampagneForm && <form onSubmit={saveCampagne} className="mb-6 rounded-2xl border border-slate-200 bg-white p-6">
-                <h3 className="font-bold text-slate-900">{editingCampagneId ? 'Modifier la campagne' : 'Nouvelle campagne'}</h3>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-medium sm:col-span-2">Nom de la campagne<input required maxLength="120" value={campagneForm.libelle} onChange={(e) => setCampagneForm({ ...campagneForm, libelle: e.target.value })} placeholder="Ex. Année universitaire 2027" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                  <label className="text-sm font-medium">Date de début<input required type="date" value={campagneForm.dateDebut} onChange={(e) => setCampagneForm({ ...campagneForm, dateDebut: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                  <label className="text-sm font-medium">Date de fin<input required type="date" min={campagneForm.dateDebut || undefined} value={campagneForm.dateFin} onChange={(e) => setCampagneForm({ ...campagneForm, dateFin: e.target.value })} className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                  <label className="text-sm font-medium sm:col-span-2">Description<textarea rows="2" maxLength="1000" value={campagneForm.description} onChange={(e) => setCampagneForm({ ...campagneForm, description: e.target.value })} placeholder="Informations sur cette campagne..." className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2.5" /></label>
-                </div>
-                <div className="mt-6 border-t border-slate-100 pt-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3"><div><h4 className="font-semibold text-slate-900">Conditions d'éligibilité</h4><p className="mt-1 text-xs text-slate-500">Ajoutez les critères à vérifier pour cette campagne.</p></div><button type="button" onClick={() => setCampagneForm({ ...campagneForm, conditions: [...campagneForm.conditions, { libelle: '', description: '', obligatoire: true }] })} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700">+ Ajouter une condition</button></div>
-                  {campagneForm.conditions.length === 0 && <p className="mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Aucune condition ajoutée pour le moment.</p>}
-                  <div className="mt-3 space-y-3">{campagneForm.conditions.map((condition, index) => <div key={index} className="rounded-xl border border-slate-200 p-4">
-                    <div className="flex items-start gap-3"><div className="grid flex-1 gap-3 sm:grid-cols-2">
-                      <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Intitulé<input required value={condition.libelle} onChange={(e) => setCampagneForm({ ...campagneForm, conditions: campagneForm.conditions.map((c, i) => i === index ? { ...c, libelle: e.target.value } : c) })} placeholder="Ex. Être membre actif de l'association" className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" /></label>
-                      <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Précisions<textarea rows="2" value={condition.description} onChange={(e) => setCampagneForm({ ...campagneForm, conditions: campagneForm.conditions.map((c, i) => i === index ? { ...c, description: e.target.value } : c) })} placeholder="Détails ou justificatifs attendus..." className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" /></label>
-                      <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={condition.obligatoire} onChange={(e) => setCampagneForm({ ...campagneForm, conditions: campagneForm.conditions.map((c, i) => i === index ? { ...c, obligatoire: e.target.checked } : c) })} /> Condition obligatoire</label>
-                    </div><button type="button" onClick={() => setCampagneForm({ ...campagneForm, conditions: campagneForm.conditions.filter((_, i) => i !== index) })} className="rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50">Supprimer</button></div>
-                  </div>)}</div>
-                </div>
-                <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setShowCampagneForm(false); setEditingCampagneId(null); }} className="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 action-icon-button"><img src={annulerIcon} alt="Annuler" title="Annuler" className="action-icon" /></button><button className="rounded-xl bg-[var(--navy)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--navy)]">Enregistrer le brouillon</button></div>
-              </form>}
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-                <div className="flex items-center justify-between border-b px-5 py-4"><div><h3 className="font-bold">Liste des campagnes</h3><p className="mt-1 text-xs text-slate-400">{campagnes.length} campagne(s) enregistrée(s)</p></div><button onClick={loadCampagnes} className="action-icon-button" title="Actualiser" aria-label="Actualiser"><img src={actualiserIcon} alt="" className="action-icon" /></button></div>
-                {campagnes.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">Aucune campagne enregistrée. Créez la première campagne pour commencer.</p> : <div className="campaign-table-scroll" role="region" aria-label="Liste des campagnes, tableau défilant horizontalement" tabIndex={0}><table className="text-left text-sm campaign-history-table"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th>Campagne</th><th>Période</th><th>Conditions</th><th>Statut</th><th>Actions</th></tr></thead><tbody>{campagnes.map((c) => <tr key={c.id}><td><p className="font-semibold text-slate-800">{c.libelle}</p>{c.description && <p className="mt-1 text-xs text-slate-400">{c.description}</p>}</td><td className="text-slate-600"><span>{c.dateDebut}</span><span className="mx-2 text-slate-300">→</span><span>{c.dateFin}</span></td><td>{c.conditions?.length || 0} critère(s)</td><td><span className={`status-badge ${c.statut === 'EN_COURS' ? 'status-success' : c.statut === 'CLOTUREE' ? 'status-muted' : 'status-warning'}`}>{c.statut === 'EN_COURS' ? 'En cours' : c.statut === 'CLOTUREE' ? 'Clôturée' : 'Brouillon'}</span></td><td><div className="flex gap-3">{c.statut === 'BROUILLON' && <><button onClick={() => { setEditingCampagneId(c.id); setCampagneForm({ libelle: c.libelle, dateDebut: c.dateDebut, dateFin: c.dateFin, description: c.description || '', conditions: (c.conditions || []).map(({ libelle, description, obligatoire }) => ({ libelle, description: description || '', obligatoire })) }); setShowCampagneForm(true); setModuleError(''); }} className="text-xs font-semibold text-slate-700 hover:text-slate-950 action-icon-button"><img src={modifierIcon} alt="Modifier" title="Modifier" className="action-icon" /></button><button onClick={() => changerStatutCampagne(c, 'EN_COURS')} className="text-xs font-semibold text-slate-700 hover:text-slate-950">Activer</button></>}{c.statut === 'EN_COURS' && <button onClick={() => changerStatutCampagne(c, 'CLOTUREE')} className="campaign-close-action text-xs font-semibold text-slate-500">Clôturer</button>}{c.statut === 'CLOTUREE' && <span className="text-xs text-slate-400">Historique conservé</span>}</div></td></tr>)}</tbody></table></div>}
-              </section>
-              <p className="mt-3 text-xs text-slate-400">Une seule campagne peut être active à la fois. Les campagnes clôturées restent consultables dans l'historique.</p>
-            </>
-          ) : (
-            <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center"><h2 className="text-xl font-bold text-slate-900">{active}</h2><p className="mt-2 text-sm text-slate-500">Ce module sera développé après la validation des logements et des chambres.</p></section>
-          )}
+          {{
+            Responsables: <ResponsablesPage />,
+            Membres: <MembresPage />,
+            Accueil: <AccueilPage />,
+            Logements: <LogementsPage />,
+            Chambres: <ChambresPage />,
+            Attributions: <AttributionsPage />,
+            Rapports: <RapportsPage />,
+            Campagnes: <CampagnesPage />,
+          }[active] || <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center"><h2 className="text-xl font-bold text-slate-900">{active}</h2><p className="mt-2 text-sm text-slate-500">Ce module sera développé après la validation des logements et des chambres.</p></section>}
           <p className="mt-8 text-center text-xs text-slate-400">AESNA FIANARANTSOA · Version de développement</p>
         </div>
       </main>
@@ -1335,6 +825,7 @@ function App() {
         </button>
       </nav>
     </div>
+    </AppContext.Provider>
   )
 }
 
