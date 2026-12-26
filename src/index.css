@@ -1,0 +1,130 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", sans-serif;
+}
+
+:root {
+  --text-primary: #0F1E38;
+  --text-secondary: #4A5A75;
+  --text-muted: #6B7A93;
+  --text-disabled: #9AA7BC;
+  --border: #DDE3EC;
+  --border-control: #CBD5E3;
+  --bg-page: #F4F6FA;
+  --bg-subtle: #F8FAFC;
+  --primary: #2F5D93;
+  --navy: #16294A;
+  --focus: #2F5D93; --blue-accent: #55A6D9;
+  --primary-light: #E6EEF8;
+  --success-bg: #E3F4EC;
+  --success-text: #14633F;
+  --warning-bg: #FFF1C2;
+  --warning-text: #6B4E00;
+  --error-bg: #FDE8E8;
+  --error-text: #A32020;
+  --color-primary: #16294A;
+  --color-primary-light: #2F5D93;
+  --color-tint: #E6EEF8;
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--border);
+  --bg: var(--bg-page);
+  --surface: #FFFFFF;
+  --surface-alt: #F1F4F9;
+  --accent: var(--color-primary);
+  font-family: "Poppins", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg); color: var(--ink); }
+button { font: inherit; cursor: pointer; }
+
+@media print {
+  aside, header, button { display: none !important; }
+  main { padding-left: 0 !important; }
+  body, :root {
+  --text-primary: #0F1E38;
+  --text-secondary: #4A5A75;
+  --text-muted: #6B7A93;
+  --text-disabled: #9AA7BC;
+  --border: #DDE3EC;
+  --border-control: #CBD5E3;
+  --bg-page: #F4F6FA;
+  --bg-subtle: #F8FAFC;
+  --primary: #2F5D93;
+  --navy: #16294A;
+  --focus: #2F5D93; --blue-accent: #55A6D9;
+  --primary-light: #E6EEF8;
+  --success-bg: #E3F4EC;
+  --success-text: #14633F;
+  --warning-bg: #FFF1C2;
+  --warning-text: #6B4E00;
+  --error-bg: #FDE8E8;
+  --error-text: #A32020; background: #fff !important; }
+  .mx-auto { max-width: none !important; }
+  section, article { break-inside: avoid; }
+  table { font-size: 10pt; }
+}
+
+
+
+/* Animation d’ouverture de la fenêtre Assistant AESNA */
+@keyframes assistant-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes assistant-dialog-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes assistant-bot-pulse {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  18% { transform: rotate(-12deg) scale(1.12); }
+  36% { transform: rotate(12deg) scale(1.12); }
+  54% { transform: rotate(-8deg) scale(1.08); }
+  72% { transform: rotate(8deg) scale(1.08); }
+}
+.assistant-bot-pulse { animation: assistant-bot-pulse 1.6s ease-in-out both; }
+.assistant-overlay { animation: assistant-overlay-in 220ms ease-out both; }
+.assistant-dialog { transform-origin: center; animation: assistant-dialog-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .assistant-overlay, .assistant-dialog, .assistant-bot-pulse { animation: none; }
+}
+
+@keyframes assistant-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes assistant-dialog-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(12px) scale(0.97); }
+}
+.assistant-overlay-out { animation: assistant-overlay-out 300ms ease-in both; }
+.assistant-dialog-out { animation: assistant-dialog-out 300ms ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .assistant-overlay-out, .assistant-dialog-out { animation: none; }
+}
+
+/* Apparition et disparition fluides du libellé au survol du robot */
+.assistant-label {
+  transform: translateX(10px) scale(0.96);
+  clip-path: inset(0 0 0 100% round 999px);
+  transition: opacity 320ms ease, transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 380ms ease;
+  will-change: opacity, transform, clip-path;
+}
+.group:hover .assistant-label, .group:focus-within .assistant-label {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  clip-path: inset(0 0 0 0 round 999px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-label { transition: none; }
+}

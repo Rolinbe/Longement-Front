@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "AESNA FIANARANTSOA",
+  "short_name": "AESNA",
+  "description": "Application de gestion des logements AESNA Fianarantsoa",
+  "lang": "fr-MG",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F5F4F0",
+  "theme_color": "#16294A",
+  "icons": [
+    { "src": "/longement.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
