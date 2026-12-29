@@ -35,6 +35,10 @@ import ideeAssistantIcon from './assets/icon/idee.png'
 import rapportAssistantIcon from './assets/icon/rapport-f.png'
 import securityIcon from './assets/icon/security1.png'
 import vanilleImage from './assets/images/vanille2.png'
+
+
+
+
 function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('aesna_theme') || 'light')
   const [active, setActive] = useState(() => {
